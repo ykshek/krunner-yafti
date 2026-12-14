@@ -60,6 +60,9 @@ test -f %{buildroot}%{_kf6_plugindir}/krunner/krunner-yafti.so
 %{_kf6_plugindir}/krunner/krunner-yafti.so
 
 %changelog
+* Mon Dec 14 2026 Alex Shek <hms.starryfish@gmail.com> - 1.1.1-1
+- Bump for CI fixes
+
 * Mon Dec 14 2026 Alex Shek <hms.starryfish@gmail.com> - 1.1.0-1
 - Bump version to release as 1.1.0, Support for new Bazzite Portal
 

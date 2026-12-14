@@ -49,8 +49,15 @@ install: build
         '
     tree build/prefix
     sudo ostree admin unlock || true
-    sudo cp -v ./build/prefix/usr/lib64/qt6/plugins/kf6/krunner/yaftirunner.so /usr/lib64/qt6/plugins/kf6/krunner/yaftirunner.so
-    sudo cp -v ./build/prefix/usr/share/locale/es/LC_MESSAGES/plasma_runner_yaftirunner.mo /usr/share/locale/es/LC_MESSAGES/plasma_runner_yaftirunner.mo
+    # Plugin target is krunner-yafti (src/CMakeLists.txt), installed as krunner-yafti.so
+    sudo cp -v ./build/prefix/usr/lib64/qt6/plugins/kf6/krunner/krunner-yafti.so /usr/lib64/qt6/plugins/kf6/krunner/krunner-yafti.so
+    # Copy translation files if any were built (repo may have no po/ directory)
+    for mo in ./build/prefix/usr/share/locale/*/LC_MESSAGES/*.mo; do
+        [ -e "$mo" ] || continue
+        lang=$(echo "$mo" | sed -E 's|.*locale/([^/]+)/LC_MESSAGES/.*|\1|')
+        sudo mkdir -p "/usr/share/locale/$lang/LC_MESSAGES"
+        sudo cp -v "$mo" "/usr/share/locale/$lang/LC_MESSAGES/"
+    done
 
 
 gdb:
@@ -59,18 +66,22 @@ gdb:
 rpm: build-container
     #!/usr/bin/env bash
     set -euo pipefail
-    # Get project version from CMakeLists.txt or use default
-    VERSION=$(grep '"Version":' src/metadata.json | sed -E 's/.*"Version": "([^"]+)".*/\1/' || echo "1.0.0")
+    # Get project version from the spec (%global majmin_ver is the single source of truth)
+    VERSION=$(sed -n 's/^%global majmin_ver[[:space:]]\+//p' krunner-yafti.spec | head -n1)
+    if [ -z "$VERSION" ]; then
+        echo "Error: Failed to extract version from krunner-yafti.spec" >&2
+        exit 1
+    fi
+    echo "Building version $VERSION"
 
     # Create RPM build structure
     mkdir -p rpmbuild/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
 
     # Create source tarball
+    # Tarball basename must match Source0 (v%{version}.tar.gz); top-level dir
+    # must be %{name}-%{version} for the spec's plain %autosetup
     echo "Creating source tarball..."
-    #git archive --format=tar.gz --prefix=krunner-yafti-${VERSION}/ HEAD > rpmbuild/SOURCES/krunner-yafti-${VERSION}.tar.gz
-    tar --exclude='./rpmbuild' --exclude='./build' --exclude='./.git' \
-        -czf rpmbuild/SOURCES/v${VERSION}.tar.gz \
-        --transform "s|^\.|v${VERSION}|" .
+    git archive --format=tar.gz --prefix=krunner-yafti-${VERSION}/ HEAD > rpmbuild/SOURCES/v${VERSION}.tar.gz
 
     # Copy spec file
     cp krunner-yafti.spec rpmbuild/SPECS/
@@ -86,7 +97,6 @@ rpm: build-container
 
             # Build the RPM
             rpmbuild --define '_topdir /workspace/rpmbuild' \
-                     --define 'version ${VERSION}' \
                      -ba rpmbuild/SPECS/krunner-yafti.spec
         "
 
@@ -120,9 +130,9 @@ bump-version version:
     echo "Updating version in src/metadata.json..."
     sed -i "s/\"Version\": \"[^\"]*\"/\"Version\": \"$VERSION\"/" src/metadata.json
 
-    # Update the version in krunner-yafti.spec
+    # Update the version in krunner-yafti.spec (%global majmin_ver drives Version:)
     echo "Updating version in krunner-yafti.spec..."
-    sed -i "s/^Version:.*/Version:        $VERSION/" krunner-yafti.spec
+    sed -i "s/^%global majmin_ver .*/%global majmin_ver $VERSION/" krunner-yafti.spec
 
     # Verify the change was made in metadata.json
     if ! grep -q "\"Version\": \"$VERSION\"" src/metadata.json; then
@@ -131,7 +141,7 @@ bump-version version:
     fi
 
     # Verify the change was made in krunner-yafti.spec
-    if ! grep -q "^Version:[[:space:]]*$VERSION" krunner-yafti.spec; then
+    if ! grep -q "^%global majmin_ver $VERSION$" krunner-yafti.spec; then
         echo "Error: Failed to update version in krunner-yafti.spec"
         exit 1
     fi

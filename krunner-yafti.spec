@@ -1,11 +1,12 @@
+%global majmin_ver 1.1.0
 Name:           krunner-yafti
-Version:        1.0.3
+Version:        %{majmin_ver}
 Release:        1%{?dist}
 Summary:        KDE KRunner plugin for Bazzite Portal Actions
 
 License:        Apache-2.0
 URL:            https://github.com/ykshek/krunner-yafti
-Source0:        v%{version}.tar.gz
+Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -38,7 +39,7 @@ Requires:       %{name} = %{version}-%{release}
 Command-line tools for testing and debugging the krunner-yafti plugin.
 
 %prep
-%autosetup -n v%{version}
+%autosetup
 
 %build
 %cmake \

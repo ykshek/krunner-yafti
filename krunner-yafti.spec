@@ -1,4 +1,4 @@
-%global majmin_ver 1.1.0
+%global majmin_ver 1.1.1
 Name:           krunner-yafti
 Version:        %{majmin_ver}
 Release:        1%{?dist}

@@ -22,7 +22,7 @@ BuildRequires:  yaml-cpp-devel
 Requires:       kf6-krunner
 Requires:       qt6-qtbase
 Requires:       yaml-cpp
-Requires:       bazzite-portal
+Requires:       (bazzite-portal >= 0.9.5 or bazzite-portal-nightly)
 
 %description
 A KDE KRunner plugin that integrates with Bazzite Portal.
@@ -59,6 +59,9 @@ test -f %{buildroot}%{_kf6_plugindir}/krunner/krunner-yafti.so
 %{_kf6_plugindir}/krunner/krunner-yafti.so
 
 %changelog
+* Mon Dec 14 2026 Alex Shek <hms.starryfish@gmail.com> - 1.1.0-1
+- Bump version to release as 1.1.0, Support for new Bazzite Portal
+
 * Sun Jun 21 2026 Alex Shek <hms.starryfish@gmail.com> - 1.0.3-1
 - Update for 1.0.3.
 

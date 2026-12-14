@@ -55,11 +55,16 @@ jobs:
 
     - name: Create source tarball
       run: |
-        git archive --format=tar.gz --prefix=v${{ steps.vars.outputs.version }}/ HEAD > rpmbuild/SOURCES/v${{ steps.vars.outputs.version }}.tar.gz
+        # Tarball basename must match Source0 (v%{version}.tar.gz); top-level dir
+        # must be %{name}-%{version} for the spec's plain %autosetup
+        git archive --format=tar.gz --prefix=krunner-yafti-${{ steps.vars.outputs.version }}/ HEAD > rpmbuild/SOURCES/v${{ steps.vars.outputs.version }}.tar.gz
 
-    - name: Copy spec file
+    - name: Copy spec file and sync version to tag
       run: |
         cp krunner-yafti.spec rpmbuild/SPECS/
+        # The spec pins the version via %global majmin_ver; sync it to the tag
+        # so Source0/Version match the tarball created above
+        sed -i "s/^%global majmin_ver .*/%global majmin_ver ${{ steps.vars.outputs.version }}/" rpmbuild/SPECS/krunner-yafti.spec
 
     - name: Build RPM
       run: |
@@ -72,7 +77,6 @@ jobs:
 
             # Build the RPM
             rpmbuild --define '_topdir /workspace/rpmbuild' \
-                     --define 'version ${{ steps.vars.outputs.version }}' \
                      -ba rpmbuild/SPECS/krunner-yafti.spec
           "
 

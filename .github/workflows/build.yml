@@ -54,9 +54,15 @@ jobs:
         # Create RPM build structure
         mkdir -p rpmbuild/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
 
-        # Create source tarball with valid RPM version (no hyphens)
-        VERSION=$(grep '^Version:' krunner-yafti.spec | awk '{print $2}')
-        git archive --format=tar.gz --prefix=v${VERSION}/ HEAD > rpmbuild/SOURCES/v${VERSION}.tar.gz
+        # Version is defined via %global majmin_ver in the spec (Version: %{majmin_ver})
+        VERSION=$(sed -n 's/^%global majmin_ver[[:space:]]\+//p' krunner-yafti.spec | head -n1)
+        if [ -z "$VERSION" ]; then
+          echo "Failed to extract version from krunner-yafti.spec" >&2
+          exit 1
+        fi
+        # Tarball basename must match Source0 (v%{version}.tar.gz); top-level dir
+        # must be %{name}-%{version} for the spec's plain %autosetup
+        git archive --format=tar.gz --prefix=krunner-yafti-${VERSION}/ HEAD > rpmbuild/SOURCES/v${VERSION}.tar.gz
 
         # Copy spec file
         cp krunner-yafti.spec rpmbuild/SPECS/
@@ -69,7 +75,6 @@ jobs:
           bash -c "
             set -euo pipefail
             rpmbuild --define '_topdir /workspace/rpmbuild' \
-                     --define 'version ${VERSION}' \
                      -ba rpmbuild/SPECS/krunner-yafti.spec
           "
 
